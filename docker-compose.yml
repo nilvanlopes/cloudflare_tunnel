@@ -1,13 +1,19 @@
 services:
   cloudflared:
     image: cloudflare/cloudflared:2026.10.3@sha256:faa8e0a1475f137c910be6025f43c8e4092fdd35461b31e19fd1390657a1ff39
-    command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
+    command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml --metrics 127.0.0.1:20241 run
+    healthcheck:
+      test: ["CMD", "cloudflared", "tunnel", "--metrics", "127.0.0.1:20241", "ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     volumes:
       - ./credentials.json:/etc/cloudflared/credentials.json:ro
     networks:
       - traefik-public
     configs:
-      - source: cloudflared-config
+      - source: cloudflared-config-recovery
         target: /etc/cloudflared/config.yml
     deploy:
       mode: replicated
@@ -28,5 +34,5 @@ networks:
     external: true
 
 configs:
-  cloudflared-config:
+  cloudflared-config-recovery:
     file: ./config.yml
